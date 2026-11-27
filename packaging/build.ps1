@@ -1,8 +1,15 @@
 param(
-  [string]$Iscc = "$env:LOCALAPPDATA\Temp\opencode\baq-build-tools\InnoSetup\ISCC.exe"
+  [string]$Iscc = ''
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
+if (-not $Iscc) {
+  $Iscc = @(
+    (Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 7\ISCC.exe'),
+    (Join-Path $env:ProgramFiles 'Inno Setup 7\ISCC.exe'),
+    (Join-Path $env:LOCALAPPDATA 'Programs\Inno Setup 7\ISCC.exe')
+  ) | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
+}
 $package = Get-Content (Join-Path $root 'package.json') -Raw | ConvertFrom-Json
 $version = $package.version
 $stage = Join-Path $root "build\Baq-tester-$version-win-x64"
