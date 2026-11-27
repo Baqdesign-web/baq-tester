@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Baq tester — Baqdesign.Team</title>
+<link rel="icon" type="image/svg+xml" href="/avatar.svg">
+<link rel="apple-touch-icon" href="/avatar.png">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="orbs" aria-hidden="true"><span></span><span></span><span></span></div>
+
+<!-- ===================== APP ===================== -->
+<div id="app" class="app">
+  <header class="topbar">
+    <div class="brand small">
+      <div class="brand-mark"><img src="/avatar.svg" alt="Baqdesign.Team"></div>
+      <div><h1>Baq <span>Tester</span></h1></div>
+    </div>
+
+    <nav class="tabs" id="tabs">
+      <button data-tab="test" class="tab active">Тест</button>
+      <button data-tab="history" class="tab">История</button>
+    </nav>
+
+    <div class="top-right">
+      <a class="creator-link" href="https://t.me/baqdesignTeam" target="_blank" rel="noopener noreferrer" aria-label="Made by Baqdesign.Team — наш Telegram-канал (откроется в новой вкладке)">
+        <span>Made by <strong>Baqdesign.Team</strong></span>
+        <span class="creator-caption">Наш Telegram-канал ↗</span>
+      </a>
+    </div>
+  </header>
+
+  <main>
+    <!-- ===================== TEST ===================== -->
+    <section id="tab-test" class="tab-panel active">
+      <div class="layout">
+        <aside class="panel settings">
+          <div class="panel-head">
+            <h2>Параметры</h2>
+            <span id="save-state" class="muted small"></span>
+          </div>
+
+          <form id="settings-form">
+            <label>Режим нагрузки
+              <select name="mode">
+                <option value="browser">Браузер: скролл и мышь</option>
+                <option value="http">HTTP: запросы к серверу</option>
+              </select>
+            </label>
+            <p id="mode-hint" class="hint">Браузер загружает страницу и ресурсы, прокручивает и двигает мышью. Без кликов. До 20 сессий на ПК.</p>
+            <label>URL сайта или мини-приложения
+              <input name="target" placeholder="https://myapp.com" required>
+            </label>
+
+            <label>Health-проверка
+              <input name="healthPath" placeholder="/health">
+            </label>
+
+            <div class="row">
+              <label>Старт, чел.
+                <input name="startUsers" type="number" min="1" step="1">
+              </label>
+              <label>Максимум, чел.
+                <input name="maxUsers" type="number" min="1" step="1">
+              </label>
+            </div>
+
+            <div class="row">
+              <label>Рост ×
+                <input name="growth" type="number" min="1.05" max="4" step="0.05">
+              </label>
+              <label>Точность, %
+                <input name="tolerancePct" type="number" min="1" max="30" step="0.5">
+              </label>
+            </div>
+
+            <div class="row">
+              <label>Разгон, с
+                <input name="rampSec" type="number" min="0" max="120" step="1">
+              </label>
+              <label>Удержание, с
+                <input name="holdSec" type="number" min="2" max="180" step="1">
+              </label>
+            </div>
+
+            <div class="row">
+              <label>Пауза, мс
+                <input name="thinkMs" type="number" min="0" max="60000" step="50">
+              </label>
+              <label>Между уровнями, с
+                <input name="cooldownSec" type="number" min="0" max="60" step="1">
+              </label>
+            </div>
+
+            <details>
+              <summary>Предохранители (когда останавливаться)</summary>
+              <div class="row">
+                <label>Ошибки, %
+                  <input name="maxErrorRatePct" type="number" min="0.1" max="100" step="0.1">
+                </label>
+                <label>5xx, %
+                  <input name="max5xxRatePct" type="number" min="0.1" max="100" step="0.1">
+                </label>
+              </div>
+              <div class="row">
+                <label>p95, мс
+                  <input name="maxP95Ms" type="number" min="50" max="60000" step="50">
+                </label>
+                <label>Health p95, мс
+                  <input name="probeMaxMs" type="number" min="50" max="60000" step="50">
+                </label>
+              </div>
+              <label>Отказов health подряд
+                <input name="probeFailStreak" type="number" min="1" max="20" step="1">
+              </label>
+            </details>
+
+            <details id="http-scenario">
+              <summary>Запросы пользователя</summary>
+              <div id="scenario-rows" class="scenario"></div>
+              <button type="button" id="add-step" class="btn ghost small">+ добавить запрос</button>
+            </details>
+
+            <button type="submit" class="btn ghost full">Сохранить</button>
+            <button type="button" id="reset-settings" class="btn ghost full">Сбросить параметры</button>
+          </form>
+
+        </aside>
+
+        <section class="panel live">
+          <div class="live-head">
+            <div class="live-status">
+              <span id="phase-chip" class="chip neutral">Готов к запуску</span>
+              <span id="timer" class="muted mono"></span>
+            </div>
+            <div class="live-actions">
+              <button id="stop-btn" class="btn danger hidden">Стоп</button>
+              <button id="start-btn" class="btn primary">Начать поиск предела</button>
+            </div>
+          </div>
+
+          <div class="level-big">
+            <div class="level-number idle" id="level-number">0</div>
+            <div class="level-caption">одновременных пользователей</div>
+            <div class="level-note muted small">Адаптивный поиск: рост → уточнение границы → остановка при ухудшении</div>
+          </div>
+
+          <div class="progress"><div id="level-progress" class="progress-fill"></div></div>
+
+          <div class="metrics">
+            <div class="metric"><span>RPS</span><b id="m-rps">0</b></div>
+            <div class="metric"><span>p95</span><b id="m-p95">—</b></div>
+            <div class="metric"><span>Ошибки</span><b id="m-err">0%</b></div>
+            <div class="metric"><span>Health</span><b id="m-health">—</b></div>
+          </div>
+
+          <p id="browser-summary" class="hint hint-gap hidden"></p>
+
+          <div class="chart-wrap">
+            <canvas id="chart"></canvas>
+            <div id="chart-empty" class="chart-empty">Здесь появится график нагрузки</div>
+          </div>
+
+          <table id="levels-table" class="levels">
+            <thead>
+              <tr><th>Пользователи</th><th>RPS</th><th>p95</th><th>Ошибки</th><th>Итог</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </section>
+      </div>
+
+      <section id="result-panel" class="panel result hidden">
+        <div class="result-grid">
+          <div class="result-main">
+            <span id="result-confidence" class="chip ok">высокая точность</span>
+            <h2 id="result-heading">Сервер выдерживает</h2>
+            <div class="result-number">≈ <span id="result-safe">0</span></div>
+            <p class="muted">одновременных пользователей</p>
+            <p id="result-reason" class="muted small"></p>
+          </div>
+          <div class="result-meta">
+            <div><span>Оценка предела</span><b id="result-limit">—</b></div>
+            <div><span>RPS на пределе</span><b id="result-rps">—</b></div>
+            <div><span>p95 на пределе</span><b id="result-p95">—</b></div>
+            <div><span>Рекомендуемая нагрузка</span><b id="result-rec">—</b></div>
+            <div><span>Длительность</span><b id="result-dur">—</b></div>
+            <div><span>Остановка</span><b id="result-stop">—</b></div>
+          </div>
+        </div>
+        <p id="result-browser" class="hint hint-gap hidden"></p>
+      </section>
+
+      <section class="panel log-panel">
+        <div class="panel-head">
+          <h2>Журнал</h2>
+          <button id="clear-log" class="btn ghost small">Очистить</button>
+        </div>
+        <div id="log" class="log"></div>
+      </section>
+    </section>
+
+    <!-- ===================== HISTORY ===================== -->
+    <section id="tab-history" class="tab-panel">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>История прогонов</h2>
+          <span id="history-count" class="muted small"></span>
+        </div>
+        <div id="history-list" class="history-list">
+          <p class="muted">Пока нет ни одного прогона.</p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script src="/app.js"></script>
+</body>
+</html>

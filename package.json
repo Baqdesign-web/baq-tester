@@ -1,0 +1,14 @@
+{
+  "name": "baq-tester-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Baq tester: local URL load testing with browser and HTTP modes",
+  "scripts": {
+    "start": "node dashboard.mjs",
+    "test": "node --test browser-load.test.mjs dashboard.test.mjs"
+  },
+  "dependencies": {
+    "playwright-core": "^1.65.0"
+  }
+}
